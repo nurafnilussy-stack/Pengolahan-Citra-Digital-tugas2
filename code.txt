@@ -1,0 +1,47 @@
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+from google.colab.patches import cv2_imshow
+
+# --- Load gambar berwarna ---
+img = cv2.imread('kupu-kupu.png', cv2.IMREAD_COLOR)
+
+if img is None:
+    print("Gambar tidak ditemukan, pastikan nama file benar dan sudah di-upload.")
+else:
+    # 1. Negative Image
+    negative = 255 - img
+    cv2.imwrite('negative.jpg', negative)
+
+    # 2. Log Transform (pakai normalisasi agar tidak hitam semua)
+    img_float = img.astype(np.float32)
+    log_img = np.log1p(img_float)
+    log_img = cv2.normalize(log_img, None, 0, 255, cv2.NORM_MINMAX)
+    log_img = np.uint8(log_img)
+    cv2.imwrite('log_transform.jpg', log_img)
+
+    # 3. Power-Law (Gamma) Transform
+    gamma = 0.5   # bisa dicoba nilai lain: 0.4, 0.6, 1.2
+    power_law = np.array(255 * ((img / 255) ** gamma), dtype=np.uint8)
+    cv2.imwrite('power_law.jpg', power_law)
+
+    # 4. Masking (pakai kotak besar agar kupu-kupu terlihat penuh)
+    mask = np.zeros(img.shape[:2], dtype=np.uint8)
+    # Buat kotak hampir sebesar gambar
+    x, y, w, h = 20, 20, img.shape[1]-40, img.shape[0]-40
+    cv2.rectangle(mask, (x, y), (x+w, y+h), 255, -1)
+    image_mask = cv2.bitwise_and(img, img, mask=mask)
+    cv2.imwrite('image_mask.jpg', image_mask)
+
+    # --- Tampilkan hasil secara vertikal ---
+    titles = ['Original', 'Negative', 'Log Transform', 'Gamma', 'Masking']
+    images = [img, negative, log_img, power_law, image_mask]
+
+    plt.figure(figsize=(6,12))
+    for i in range(len(images)):
+        plt.subplot(len(images), 1, i+1)
+        plt.imshow(cv2.cvtColor(images[i], cv2.COLOR_BGR2RGB))
+        plt.title(titles[i])
+        plt.axis('off')
+    plt.tight_layout()
+    plt.show()
